@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledger — Personal Finance</title>
+  <meta name="description" content="A personal finance dashboard for tracking income, expenses, balances and monthly reports.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₹</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-required">
+<div class="app">
+
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard" aria-label="Ledger home">
+      <span class="brand-mark" aria-hidden="true">₹</span>
+      <span class="brand-text">
+        <strong>Ledger</strong>
+        <small>Personal finance</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Main navigation">
+      <a class="nav-link" href="#dashboard" data-view="dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-link" href="#transactions" data-view="transactions">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+        <span>Transactions</span>
+      </a>
+      <a class="nav-link" href="#reports" data-view="reports">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span>Reports</span>
+      </a>
+      <a class="nav-link" href="#settings" data-view="settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-note">
+      <div class="sidebar-note-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </div>
+      <p>Your data is stored in your Supabase account. Export a JSON backup from Settings now and then.</p>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="avatar" id="sidebar-avatar" aria-hidden="true">F</div>
+      <div class="user-meta">
+        <strong id="sidebar-user-name">Fazalulla</strong>
+        <span id="sidebar-user-email">Personal account</span>
+      </div>
+      <button class="icon-btn" id="sidebar-settings" aria-label="Open settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+      </button>
+      <button class="btn btn-ghost btn-sm sidebar-signout" id="sign-out-btn" type="button">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-text">
+        <h1 id="view-title">Dashboard</h1>
+        <p id="view-subtitle"></p>
+      </div>
+
+      <div class="topbar-right">
+        <div class="month-nav" id="month-nav" hidden>
+          <button class="icon-btn" id="prev-month" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <div class="month-label">
+            <strong id="month-title">—</strong>
+            <span id="month-range"></span>
+          </div>
+          <button class="icon-btn" id="next-month" aria-label="Next month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="this-month-btn" hidden>This month</button>
+        </div>
+
+        <button class="btn btn-ghost" id="export-csv-btn" type="button">Export CSV</button>
+
+        <button class="btn btn-primary" id="add-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add transaction
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================ DASHBOARD ================================ -->
+    <section class="view-panel" id="dashboard" data-view-panel="dashboard">
+      <div class="summary-grid">
+        <article class="card balance-card">
+          <div class="balance-top">
+            <div>
+              <span class="eyebrow light">Total balance</span>
+              <div class="balance-value" id="balance-value">₹0</div>
+              <div class="balance-change" id="balance-change">—</div>
+            </div>
+            <div class="balance-badge">All time</div>
+          </div>
+
+          <div class="virtual-card" aria-hidden="true">
+            <div class="vc-top">
+              <span class="vc-brand">LEDGER</span>
+              <span class="vc-chip"></span>
+            </div>
+            <div class="vc-number">•••• •••• •••• 4291</div>
+            <div class="vc-bottom"><span>Virtual card</span><span>— / ---</span></div>
+          </div>
+        </article>
+
+        <article class="card stat-card">
+          <div class="stat-head">
+            <span class="eyebrow">Income</span>
+            <span class="icon-tile income">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </span>
+          </div>
+          <div class="stat-value" id="income-value">₹0</div>
+          <div class="stat-foot" id="income-change">—</div>
+        </article>
+
+        <article class="card stat-card">
+          <div class="stat-head">
+            <span class="eyebrow">Expenses</span>
+            <span class="icon-tile expense">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+            </span>
+          </div>
+          <div class="stat-value" id="expense-value">₹0</div>
+          <div class="stat-foot" id="expense-change">—</div>
+        </article>
+
+        <article class="card stat-card">
+          <div class="stat-head">
+            <span class="eyebrow">Savings rate</span>
+            <span class="icon-tile neutral">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg>
+            </span>
+          </div>
+          <div class="stat-value" id="savings-value">—</div>
+          <div class="stat-foot" id="savings-change">—</div>
+        </article>
+      </div>
+
+      <div class="grid-main">
+        <section class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h2>Cash flow</h2>
+              <p>Last six months · income vs spending</p>
+            </div>
+            <div class="legend" id="cashflow-legend"></div>
+          </div>
+          <div id="cashflow-chart" class="chart"></div>
+        </section>
+
+        <section class="card gauge-card">
+          <div class="card-head">
+            <div>
+              <h2>Top spending</h2>
+              <p>Largest category this month</p>
+            </div>
+          </div>
+          <div id="category-gauge"></div>
+        </section>
+      </div>
+
+      <div class="grid-lower">
+        <section class="card tx-card">
+          <div class="card-head">
+            <div>
+              <h2>Transaction history</h2>
+              <p>Latest activity</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="#transactions">View all</a>
+          </div>
+
+          <div class="segmented compact" id="dash-type-tabs" aria-label="Filter recent transactions">
+            <button type="button" data-dash-type="all" class="active">All</button>
+            <button type="button" data-dash-type="income">Income</button>
+            <button type="button" data-dash-type="expense">Expenses</button>
+          </div>
+
+          <div id="dashboard-transactions" class="tx-list"></div>
+        </section>
+
+        <aside class="rail">
+          <section class="card goal-card">
+            <div class="card-head">
+              <div>
+                <h2>My goal</h2>
+                <span class="pill" id="goal-pill">Savings</span>
+              </div>
+            </div>
+            <div id="goal-content"></div>
+          </section>
+
+          <section class="card budget-card">
+            <div class="card-head">
+              <div>
+                <h2>Budget</h2>
+                <p>Monthly spending limit</p>
+              </div>
+              <span class="pill" id="budget-pill">—</span>
+            </div>
+            <div id="budget-content"></div>
+          </section>
+
+          <section class="card quick-card">
+            <div class="quick-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 6l6 6-6 6"/></svg>
+            </div>
+            <h2>Quick transfer</h2>
+            <p>Send money to someone quickly. It records as an expense.</p>
+            <button class="btn btn-light btn-sm" id="quick-transfer-btn">Add transaction</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================= TRANSACTIONS ============================= -->
+    <section class="view-panel" id="transactions" data-view-panel="transactions" hidden>
+      <div class="tx-summary" id="tx-summary"></div>
+
+      <div class="toolbar">
+        <div class="segmented" id="tx-type-tabs" aria-label="Filter by transaction type">
+          <button type="button" data-tx-type="all" class="active">All</button>
+          <button type="button" data-tx-type="income">Income</button>
+          <button type="button" data-tx-type="expense">Expenses</button>
+        </div>
+
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+          <input type="search" id="search-input" placeholder="Search notes or categories" autocomplete="off" aria-label="Search transactions">
+        </div>
+
+        <select id="filter-category" aria-label="Filter by category"></select>
+
+        <select id="sort-select" aria-label="Sort transactions">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="amount-desc">Highest amount</option>
+          <option value="amount-asc">Lowest amount</option>
+        </select>
+
+        <button class="btn btn-ghost btn-sm" id="clear-filters" hidden>Clear filters</button>
+      </div>
+
+      <div class="list-meta">
+        <span id="tx-count">0 transactions</span>
+        <span id="tx-range"></span>
+      </div>
+
+      <section class="card">
+        <div id="transactions-list" class="tx-list"></div>
+        <div id="transactions-empty" class="empty-state" hidden></div>
+      </section>
+    </section>
+
+    <!-- ================================ REPORTS ================================ -->
+    <section class="view-panel" id="reports" data-view-panel="reports" hidden>
+      <div class="stat-grid">
+        <article class="card stat-card report-stat">
+          <div class="stat-head"><span class="eyebrow">Income</span><span class="icon-tile income">↑</span></div>
+          <div class="stat-value" id="report-income">₹0</div>
+          <div class="stat-foot" id="report-income-change">—</div>
+        </article>
+        <article class="card stat-card report-stat">
+          <div class="stat-head"><span class="eyebrow">Expenses</span><span class="icon-tile expense">↓</span></div>
+          <div class="stat-value" id="report-expenses">₹0</div>
+          <div class="stat-foot" id="report-expenses-change">—</div>
+        </article>
+        <article class="card stat-card report-stat">
+          <div class="stat-head"><span class="eyebrow">Net</span><span class="icon-tile neutral">±</span></div>
+          <div class="stat-value" id="report-net">₹0</div>
+          <div class="stat-foot" id="report-net-change">—</div>
+        </article>
+        <article class="card stat-card report-stat">
+          <div class="stat-head"><span class="eyebrow">Savings rate</span><span class="icon-tile neutral">%</span></div>
+          <div class="stat-value" id="report-savings">—</div>
+          <div class="stat-foot" id="report-savings-change">—</div>
+        </article>
+      </div>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Expenses by category</h2>
+              <p>Where this month's spending went</p>
+            </div>
+          </div>
+          <div id="report-expense-categories" class="cat-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Income sources</h2>
+              <p>What came in this month</p>
+            </div>
+          </div>
+          <div id="report-income-categories" class="cat-list"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Highlights</h2>
+            <p>What stands out this month</p>
+          </div>
+        </div>
+        <div id="report-highlights" class="highlight-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Daily breakdown</h2>
+            <p id="report-daily-subtitle"></p>
+          </div>
+        </div>
+        <div id="report-daily" class="table-wrap"></div>
+      </section>
+    </section>
+
+    <!-- =============================== SETTINGS ================================ -->
+    <section class="view-panel" id="settings" data-view-panel="settings" hidden>
+      <div class="settings-grid">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Display & savings</h2>
+              <p>Preferences, monthly budget and your goal</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="set-currency">Currency</label>
+            <select id="set-currency">
+              <option value="INR">INR — Indian Rupee (₹)</option>
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="GBP">GBP — British Pound (£)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="set-budget">Monthly budget</label>
+            <div class="input-suffix">
+              <span id="budget-prefix">₹</span>
+              <input type="number" id="set-budget" min="0" step="1" placeholder="e.g. 25000" inputmode="decimal">
+            </div>
+            <p class="field-hint">Used for the budget card on your dashboard. Leave empty for no budget.</p>
+          </div>
+
+          <div class="field">
+            <label for="goal-name">Savings goal name</label>
+            <input type="text" id="goal-name" maxlength="40" placeholder="e.g. New laptop">
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="goal-target">Goal amount</label>
+              <input type="number" id="goal-target" min="0" step="1" placeholder="0" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="goal-saved">Saved so far</label>
+              <input type="number" id="goal-saved" min="0" step="1" placeholder="0" inputmode="decimal">
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="save-details" type="button">Save details</button>
+          <p class="field-hint">Set a goal amount above zero to create a savings goal. Set it back to zero to remove the goal.</p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Categories</h2>
+              <p class="card-sub">Income and expense categories</p>
+            </div>
+          </div>
+          <div id="category-manager" class="manager-list"></div>
+          <form id="add-category-form" class="inline-form stacked">
+            <input type="text" id="new-category-name" placeholder="New category name" maxlength="40" required>
+            <select id="new-category-type" aria-label="Category type">
+              <option value="expense">Expense category</option>
+              <option value="income">Income category</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Add</button>
+          </form>
+          <p class="field-hint" id="category-hint"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Data</h2>
+              <p class="card-sub">Back up or move your data</p>
+            </div>
+          </div>
+          <div class="data-actions">
+            <button class="btn btn-ghost" id="export-json-btn" type="button">Export backup (JSON)</button>
+            <button class="btn btn-ghost" id="export-csv-all-btn" type="button">Export all (CSV)</button>
+            <label class="btn btn-ghost" for="import-file">Import backup (JSON) — later</label>
+            <input type="file" id="import-file" accept="application/json,.json" hidden>
+            <button class="btn btn-danger-ghost" id="clear-expenses-btn" type="button">Clear all transactions</button>
+          </div>
+          <p class="field-hint">CSV opens in Excel/Google Sheets. JSON is a full backup that includes settings and your goal. Cloud import/migration is not enabled yet, so use export for backups for now.</p>
+        </section>
+
+        <section class="card card-muted">
+          <h2>Where your data lives</h2>
+          <p>Transactions and settings are stored in your Supabase account. Clearing browser data no longer deletes them, but keep a JSON backup occasionally.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================================ SIGN IN ================================ -->
+<section id="auth-view" class="auth-view">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-mark" aria-hidden="true">₹</span>
+      <div class="auth-brand-text">
+        <strong>Ledger</strong>
+        <small>Personal finance</small>
+      </div>
+    </div>
+    <h2>Sign in</h2>
+    <p class="auth-subtitle">Sign in to access your transactions and reports.</p>
+    <form id="signin-form">
+      <div class="field">
+        <label for="signin-email">Email</label>
+        <input type="email" id="signin-email" autocomplete="email" placeholder="you@example.com" required>
+      </div>
+      <div class="field">
+        <label for="signin-password">Password</label>
+        <input type="password" id="signin-password" autocomplete="current-password" placeholder="Enter your password" required>
+      </div>
+      <p class="form-error" id="signin-error" role="alert" hidden></p>
+      <button type="submit" class="btn btn-primary auth-submit" id="signin-submit">Sign in</button>
+    </form>
+    <p class="auth-hint">Sign-in only for now. Account creation is not part of this build.</p>
+    <p class="auth-status" id="auth-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ============================= TRANSACTION DIALOG ============================= -->
+<dialog id="transaction-dialog" class="modal">
+  <form id="transaction-form">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <h2 id="dialog-title">Add transaction</h2>
+          <p class="modal-sub" id="dialog-sub">Record what came in or went out.</p>
+        </div>
+        <button type="button" class="icon-btn" id="close-dialog" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="type-toggle" id="type-toggle" role="tablist" aria-label="Transaction type">
+        <button type="button" data-dialog-type="expense" class="active" role="tab" aria-selected="true">Expense</button>
+        <button type="button" data-dialog-type="income" role="tab" aria-selected="false">Income</button>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label for="date-input">Date</label>
+          <input type="date" id="date-input" name="date" required>
+        </div>
+        <div class="field">
+          <label for="amount-input">Amount</label>
+          <div class="input-suffix">
+            <span id="amount-prefix">₹</span>
+            <input type="number" id="amount-input" name="amount" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal" required>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="category-input">Category</label>
+        <select id="category-input" name="category" required></select>
+      </div>
+
+      <div class="voice-box">
+        <div class="voice-head">
+          <button type="button" class="btn btn-ghost voice-btn" id="voice-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>
+            <span>Voice input</span>
+          </button>
+          <span class="voice-hint" id="voice-hint">Speak the amount, category and date.</span>
+        </div>
+        <div class="voice-panel" id="voice-panel" hidden>
+          <div class="voice-status">
+            <span class="voice-dot" aria-hidden="true"></span>
+            <span id="voice-status-text">Voice input ready</span>
+            <span id="voice-timer" class="voice-timer">00:00</span>
+          </div>
+          <div id="voice-transcript" class="voice-transcript" aria-live="polite">Tap the mic and say what you spent.</div>
+          <p class="voice-error" id="voice-error" role="alert" hidden></p>
+          <div class="voice-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="voice-close">Close</button>
+            <button type="button" class="btn btn-primary btn-sm" id="voice-stop" disabled>Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="note-input">Note <span class="label-optional">(optional)</span></label>
+        <input type="text" id="note-input" name="note" maxlength="120" placeholder="e.g. Monthly salary, coffee, rent">
+      </div>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submit-btn">Add transaction</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- =============================== CONFIRM DIALOG =============================== -->
+<dialog id="confirm-dialog" class="modal modal-sm">
+  <div class="modal-inner">
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p class="confirm-message" id="confirm-message"></p>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-ghost" id="confirm-cancel">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-ok">Confirm</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+
+<script src="app.js?v=11"></script>
+</body>
+</html>

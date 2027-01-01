@@ -1,0 +1,122 @@
+LEDGER DASHBOARD - CHANGES AND STORAGE OPTIONS
+Project: /Users/fazalulla/Desktop/projects/dashboard
+Date: 1 January 2027
+Files: index.html, styles.css, app.js, README.md, supabase-config.js, supabase-schema.sql
+
+SUMMARY
+- Static, dependency-free personal finance dashboard (HTML/CSS/JS, no build step).
+- Sign-in is email/password only (no sign-up flow in the app). Data now lives in Supabase (Postgres + Auth), not browser local storage.
+- Added a dark, professional finance look and a voice-to-text entry flow.
+- Voice input is speech-to-text: the app does not store the audio. It fills the Add/Edit transaction dialog, then the normal form validation and save path is used.
+- Phase 2 build: Supabase tables/RLS, auth gate, cloud load/save for transactions and settings, add/edit/delete/clear, settings writes, and sign-out. Local import/migration from old localStorage is deferred.
+
+CHANGES MADE TODAY
+1. Dashboard redesign / professional look
+- Dark fintech layout: left sidebar, top bar, cards, sky-blue accents, rose accents for expenses.
+- Dashboard: total balance card with a virtual card visual, income/expenses/savings-rate cards, six-month cash-flow chart, top-spending gauge, recent transactions, savings goal, budget, and quick-transfer shortcut.
+- Transactions view: summary totals, All/Income/Expenses tabs, search, category filter, sorting, clear filters, editable/deletable rows, and an empty state.
+- Reports view: monthly income/expense/net/savings-rate cards, category breakdowns, highlights, and a daily breakdown table.
+- Settings: currency, monthly budget, savings goal, category manager (add/delete), JSON/CSV export, JSON import, clear transactions, and data/storage notes.
+- Responsive layout for smaller screens; dialogs scroll internally when the voice panel expands.
+- Existing data migration from the older expense format; income categories seeded; settings preserved where possible.
+- README updated with features, run instructions, and voice-input notes.
+
+2. Voice-to-text entry
+- Added a "Voice input" microphone button inside the Add/Edit transaction dialog, between Category and Note.
+- Uses the browser's Web Speech Recognition (Chrome/Edge recommended), with feature detection and a clear unsupported/browser message.
+- Click microphone -> permission -> live transcript and timer -> Stop -> fields filled -> review -> Add transaction.
+- Parses: type (income/expense), amount (digits, commas/Indian grouping, and words such as "three thousand" and "five hundred rupees"), date (today/yesterday/tomorrow, 5 January, 05/01/2027 as day/month/year, ISO), category (food, groceries, transport, bills, salary, shopping, health, entertainment, subscriptions, education, investments, other, plus custom category names), and note (transcript, capped to the input limit).
+- If the type changes, the dialog switches to Income/Expense and reloads the category list before selecting the matched category.
+- If no amount is found, it fills what is available and shows an inline error; the form is not submitted invalid.
+- Stop applies the transcript and fills the fields. Close/reset clears the transcript, timer, status, listening state, and hides the panel. Reopening the dialog resets the form and voice state.
+- Handles not-allowed, service-not-allowed, no-speech, audio-capture, and network errors with fixable messages; returns to an idle status after errors.
+- Mobile: the expanded dialog scrolls internally and the submit button remains visible or reachable at about 390px wide.
+- Added CSS for the voice panel, listening/pulse state, transcript, error, timer, and actions. Added overflow-y auto and overscroll-behavior contain to dialogs so the panel does not clip the submit button.
+- README now documents voice input and the browser/microphone requirements.
+
+3. Verification performed
+- node --check app.js: OK.
+- Static audit: 101 unique HTML IDs, no duplicates; 97 JS-referenced IDs all resolve; all voice IDs present; CSS braces balanced; no debug leftovers.
+- Parser tested on many samples: digits, commas/Indian grouping, word amounts, dates, relative dates, income/expense, and categories.
+- End-to-end voice flow tested with a stubbed speech stream: expense "spent 250 rupees on groceries" saved correctly; income "income 50000 salary tomorrow" saved with type/category/date correct.
+- Blocked-mic error path, Close/reset/reopen, and the 390px mobile dialog with the voice panel open were checked.
+- Live microphone hardware could not be captured in the headless test browser (mic access blocked); the recognition success path was verified with a stubbed stream. In a real browser with microphone permission, the same flow applies.
+
+DATA / STORAGE NOTE
+- Current data: Supabase (Postgres), scoped to the signed-in user via RLS (`auth.uid() = user_id`). It is not local storage and is shared across devices that sign in to the same account.
+- The old `ledger.expenses.v1` / `ledger.settings.v1` localStorage keys are no longer used for normal operation. JSON export is the manual backup.
+- Cloud import/migration from old local data is not enabled yet (the UI marks import as “later”). A one-time migration would be a separate step.
+- The voice feature is speech-to-text; the app does not save the audio. The browser/recognition service may process audio.
+
+STORAGE SUGGESTIONS - EASIEST/CHEAPEST FIRST
+1. Keep local (localStorage) - cheapest/easiest, free, zero setup.
+   - Best if you use one browser/device.
+   - Pros: works offline, no account, no server, immediate.
+   - Cons: tied to that browser/device; no sync; lost if data is cleared or the device is lost; not accessible on phone.
+   - Use JSON export/import regularly; treat it as offline/backup mode, not multi-device sync.
+
+2. Supabase free tier - recommended if you need phone + laptop and a real database.
+   - Keep the static dashboard; add Supabase (Postgres database, login, API); create a transactions table; enable row-level security so users see only their rows.
+   - Replace the local read/write calls with Supabase calls; do a one-time import from localStorage; keep JSON export/import as backup.
+   - Pros: real SQL database, auth, access rules, free at personal-use volume, portable SQL.
+   - Cons: cloud dependency; free-tier limits and inactivity policies can change (some free projects pause when unused); data is in the provider's cloud; small amount of JavaScript/setup.
+   - Cost: usually free at small scale; paid only if you exceed limits; optional domain is the only likely cost. Check current terms/quotas.
+
+3. Firebase/Firestore free tier - similar ease, Google-based.
+   - Client SDK, login, real-time updates; NoSQL model.
+   - Pros: very easy client integration, good if you already use Google, real-time.
+   - Cons: vendor lock-in, NoSQL data modeling, watch quotas/billing if you upgrade; data in Google cloud.
+   - Cost: free tier at personal volume; paid only if needed. Check current limits.
+
+4. Cloudflare Pages + D1 - free static host plus SQLite database, more control.
+   - Static dashboard on Cloudflare Pages; D1 (SQLite) for data; small API for login/data.
+   - Pros: free/low cost, global edge, SQLite, privacy-friendly option.
+   - Cons: more setup/code than Supabase; auth/session handling is on you.
+   - Cost: free tier at personal scale; paid only if limits are exceeded. Check current limits.
+
+5. Self-hosted PocketBase/SQLite on a cheap VPS or home Raspberry Pi.
+   - PocketBase is a single program with database, login, and admin UI; free software.
+   - Pros: low overhead, SQLite simplicity, self-controlled data.
+   - Cons: hosting usually costs a few dollars a month on a VPS; free only with hardware you own; electricity/maintenance/server not always on; you manage backups/security.
+   - Cost: VPS typically a few dollars a month; home server can be free in cash but not in time/electricity. Not the cheapest/least effort.
+
+6. Google Sheets/Notion/Airtable as the store - free but not ideal for an app backend.
+   - Pros: familiar, free, easy to view/edit.
+   - Cons: rate limits, weaker data rules, awkward sync/permissions, not designed for reliable multi-user app writes.
+   - Best as a backup or simple ledger, not the primary store for financial entries.
+
+Avoid using a GitHub repo as the live database: free, but manual commits/conflicts/rate limits make it fragile; better for backups/versioning.
+
+RECOMMENDATION
+- Decision: Supabase free tier (option 2) plus static hosting is implemented for multi-device use; JSON export remains the manual backup. Local-only mode would be the fallback if you drop the backend.
+- Need same entries on phone and laptop: Supabase free + free static hosting (Cloudflare Pages/Netlify/Vercel) + login, with JSON export/import as backup.
+- Only one browser/device: skip the backend; keep localStorage plus regular exports. This is genuinely easiest and cheapest.
+- Privacy/self-hosting matters and you can manage a server: PocketBase on a cheap VPS or home Pi; more control, more maintenance.
+
+COST NOTES
+- Free options: Supabase/Firebase free tiers, Cloudflare Pages/D1 free tier, and free static hosting with a free subdomain.
+- Possible costs: optional custom domain (often a small annual fee), paid tier if free limits are exceeded, VPS few dollars a month for self-hosting, and electricity/hardware for a home server.
+- Free tiers are not guaranteed forever; they can change or pause. Export backups.
+
+SECURITY/PRIVACY
+- Financial data is sensitive: use HTTPS, strong unique password/2FA, provider row-level access rules, and do not store bank logins or card numbers - only entries.
+- Supabase/RLS is the current storage and access control; use HTTPS, strong unique passwords/2FA, and JSON backups. Local storage is no longer used for app data.
+- The app itself does not store voice audio; the browser/recognition service may process it.
+- Check the provider's data residency/terms if privacy matters.
+
+NEXT STEP / QUESTIONS
+- Do you need the same entries on phone and laptop, or is one browser/device enough?
+- Are you okay with a cloud account/login, or do you prefer local/self-hosted?
+- Roughly how many entries and how often do you add them?
+- Do you want automatic backups/export, or is manual JSON export enough?
+Tell me which direction fits and I can outline or implement the exact minimal path.
+
+PHASE 2 — SUPABASE AUTH / DATA BUILD (IMPLEMENTED)
+- Supabase JS v2 loaded from jsDelivr; project URL/publishable key in supabase-config.js. The app-side client is named supabaseClient to avoid colliding with the CDN global supabase.
+- Auth gate: #auth-view with email/password sign-in; app is hidden until a session loads. Sign-in only, no sign-up. Sign-out updates the sidebar avatar/name/email and resets the in-memory state.
+- Cloud data: public.transactions and public.user_settings are loaded after sign-in. Add/edit/delete/clear and settings changes write to Supabase; failures show a toast and do not silently fall back to localStorage. Settings upsert uses user_id as the conflict key; transactions include category_name and updated_at.
+- route() waits until state.ready so the dashboard cannot render before the session/data load finishes.
+- Test-only mock Supabase client was used to exercise the real app code paths: load, add, edit, delete, settings budget save, add category, sign out, and sign in again. It was removed from index.html afterward; the clean build remains.
+- Verified: node --check app.js; clean browser boot and auth binding; wrong-password shows “Incorrect email or password” and stays on the sign-in screen; full add/edit/delete/settings/sign-out/sign-in flow with the mock client. Found and fixed a real bug: `const supabase` collided with the CDN global `supabase`, causing a SyntaxError that prevented app.js from executing; renamed the app client to supabaseClient.
+- Not verified: real Supabase writes/RLS with the user's actual account. Please sign in at http://localhost:8000 with the test account and add/edit/delete one transaction, then check another device/session sees the same row. The publishable key and RLS policies need that real-account pass.
+- Next: confirm real-account CRUD/RLS; deploy to Netlify and add the Netlify URL to Supabase redirect URLs; cloud import/migration remains later.
